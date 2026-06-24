@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.jermain.recycleme.models.Schedule
+import com.jermain.recycleme.navigation.ROUTE_HOME
 import com.jermain.recycleme.ui.theme.RecycleMeTheme
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -41,7 +42,7 @@ fun CollectionScheduleScreen(navController: NavHostController) {
             TopAppBar(
                 title = { Text("Collection Schedule", fontWeight = FontWeight.Bold) },
                 navigationIcon = {
-                    IconButton(onClick = { navController.popBackStack() }) {
+                    IconButton(onClick = { navController.navigate(ROUTE_HOME) }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 },

@@ -12,7 +12,9 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
             Toast.makeText(context, "Please fill all fields", Toast.LENGTH_SHORT).show()
         } else {
             // Mock login success
-            navController.navigate(ROUTE_HOME)
+            navController.navigate(ROUTE_HOME) {
+                popUpTo(ROUTE_LOGIN) { inclusive = true }
+            }
         }
     }
 

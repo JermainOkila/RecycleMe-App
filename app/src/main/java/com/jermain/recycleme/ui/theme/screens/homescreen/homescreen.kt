@@ -23,7 +23,6 @@ import com.jermain.recycleme.ui.theme.RecycleMeTheme
 sealed class BottomBarItem(val route: String, val title: String, val icon: ImageVector) {
     object Home : BottomBarItem(ROUTE_HOME, "Home", Icons.Default.Home)
     object Schedule : BottomBarItem(ROUTE_COLLECTION_SCHEDULE, "Schedule", Icons.Default.DateRange)
-    object Guide : BottomBarItem(ROUTE_RECYCLE_GUIDE, "Guide", Icons.Default.Info)
     object Profile : BottomBarItem(ROUTE_PROFILE, "Profile", Icons.Default.Person)
 }
 
@@ -50,7 +49,6 @@ fun HomeScreen(navController: NavHostController) {
                 val items = listOf(
                     BottomBarItem.Home,
                     BottomBarItem.Schedule,
-                    BottomBarItem.Guide,
                     BottomBarItem.Profile
                 )
                 items.forEach { item ->
