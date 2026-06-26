@@ -117,16 +117,6 @@ fun ScheduleCard(schedule: Schedule) {
                     value = schedule.time
                 )
             }
-            
-            IconButton(
-                onClick = { /* Set Reminder */ },
-                colors = IconButtonDefaults.iconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            ) {
-                Icon(Icons.Default.Notifications, contentDescription = "Set Reminder")
-            }
         }
     }
 }

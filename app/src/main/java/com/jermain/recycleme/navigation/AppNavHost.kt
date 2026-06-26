@@ -9,6 +9,8 @@ import androidx.navigation.compose.rememberNavController
 import com.jermain.recycleme.ui.theme.screens.collectionschedulescreen.CollectionScheduleScreen
 import com.jermain.recycleme.ui.theme.screens.homescreen.HomeScreen
 import com.jermain.recycleme.ui.theme.screens.loginscreen.LoginScreen
+import com.jermain.recycleme.ui.theme.screens.pickupscreen.SchedulePickupScreen
+import com.jermain.recycleme.ui.theme.screens.pickupscreen.SuccessScreen
 import com.jermain.recycleme.ui.theme.screens.profilescreen.ProfileScreen
 import com.jermain.recycleme.ui.theme.screens.registrationscreen.RegisterScreen
 
@@ -34,6 +36,12 @@ fun AppNavHost(
         }
         composable(ROUTE_COLLECTION_SCHEDULE) {
             CollectionScheduleScreen(navController)
+        }
+        composable(ROUTE_SCHEDULE_PICKUP) {
+            SchedulePickupScreen(navController)
+        }
+        composable(ROUTE_SUCCESS) {
+            SuccessScreen(navController)
         }
         composable(ROUTE_RECYCLE_GUIDE) {
             // Reusing HomeScreen as placeholder for Guide
