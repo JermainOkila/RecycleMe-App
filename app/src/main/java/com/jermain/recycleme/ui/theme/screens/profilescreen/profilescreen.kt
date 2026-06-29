@@ -134,11 +134,6 @@ fun ProfileScreen(navController: NavHostController) {
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Profile Options (Only show if not first time setup)
-            if (!isFirstTime) {
-                ProfileOptionItem(icon = Icons.Default.History, title = "Collection History")
-            }
-            
             Spacer(modifier = Modifier.weight(1f))
 
             if (isFirstTime) {
@@ -170,30 +165,6 @@ fun ProfileScreen(navController: NavHostController) {
             }
             
             Spacer(modifier = Modifier.height(24.dp))
-        }
-    }
-}
-
-@Composable
-fun ProfileOptionItem(icon: ImageVector, title: String) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(12.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(16.dp)
-                .fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(icon, contentDescription = null, tint = GreenPrimary)
-            Spacer(modifier = Modifier.width(16.dp))
-            Text(text = title, fontWeight = FontWeight.Medium, color = Color.White)
-            Spacer(modifier = Modifier.weight(1f))
-            Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color.Gray)
         }
     }
 }

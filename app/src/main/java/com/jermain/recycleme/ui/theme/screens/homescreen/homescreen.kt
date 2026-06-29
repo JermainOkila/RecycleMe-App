@@ -34,7 +34,7 @@ import com.jermain.recycleme.viewmodels.AuthViewModel
 // Navigation Item Helper
 sealed class BottomBarItem(val route: String, val title: String, val icon: ImageVector) {
     object Home : BottomBarItem(ROUTE_HOME, "Home", Icons.Default.Home)
-    object Schedule : BottomBarItem(ROUTE_COLLECTION_SCHEDULE, "Schedule", Icons.Default.DateRange)
+    object History : BottomBarItem(ROUTE_COLLECTION_HISTORY, "History", Icons.Default.History)
     object Profile : BottomBarItem(ROUTE_PROFILE, "Profile", Icons.Default.Person)
 }
 
@@ -62,7 +62,7 @@ fun HomeScreen(navController: NavHostController) {
             ) {
                 val items = listOf(
                     BottomBarItem.Home,
-                    BottomBarItem.Schedule,
+                    BottomBarItem.History,
                     BottomBarItem.Profile
                 )
                 items.forEach { item ->
@@ -232,6 +232,76 @@ fun HomeScreen(navController: NavHostController) {
             }
 
             if (hasScheduledPickup) {
+                Spacer(modifier = Modifier.height(24.dp))
+                
+                Text(
+                    text = "Live Tracking", 
+                    style = MaterialTheme.typography.titleMedium, 
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+                )
+
+                // Live Map Placeholder
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(200.dp)
+                        .padding(horizontal = 16.dp),
+                    shape = RoundedCornerShape(28.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color(0xFF242424)) // Dark Map Background
+                    ) {
+                        // Simulating a map grid with lines
+                        androidx.compose.foundation.Canvas(modifier = Modifier.fillMaxSize()) {
+                            val strokeWidth = 1.dp.toPx()
+                            val color = Color.White.copy(alpha = 0.05f)
+                            for (i in 0..size.width.toInt() step 50) {
+                                drawLine(color, start = androidx.compose.ui.geometry.Offset(i.toFloat(), 0f), end = androidx.compose.ui.geometry.Offset(i.toFloat(), size.height), strokeWidth = strokeWidth)
+                            }
+                            for (i in 0..size.height.toInt() step 50) {
+                                drawLine(color, start = androidx.compose.ui.geometry.Offset(0f, i.toFloat()), end = androidx.compose.ui.geometry.Offset(size.width, i.toFloat()), strokeWidth = strokeWidth)
+                            }
+                        }
+
+                        // Truck Icon "Moving" on map
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.Center)
+                                .offset(x = 30.dp, y = (-20).dp)
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary)
+                                .padding(8.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.LocalShipping, contentDescription = null, tint = Color.White)
+                        }
+
+                        // Arrival Tag
+                        Surface(
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(16.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(Color.Green))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Truck arriving in 12 mins", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                }
+
                 Spacer(modifier = Modifier.height(24.dp))
                 // Additional Dashboard info for active pickups
                 Row(
