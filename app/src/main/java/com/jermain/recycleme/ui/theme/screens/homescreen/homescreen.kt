@@ -11,7 +11,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -22,29 +21,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.jermain.recycleme.navigation.*
 import com.jermain.recycleme.ui.theme.RecycleMeTheme
 import com.jermain.recycleme.viewmodels.AuthViewModel
 
-// Navigation Item Helper
-sealed class BottomBarItem(val route: String, val title: String, val icon: ImageVector) {
-    object Home : BottomBarItem(ROUTE_HOME, "Home", Icons.Default.Home)
-    object History : BottomBarItem(ROUTE_COLLECTION_HISTORY, "History", Icons.Default.History)
-    object Profile : BottomBarItem(ROUTE_PROFILE, "Profile", Icons.Default.Person)
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(navController: NavHostController) {
     val hasScheduledPickup = AuthViewModel.scheduledPickupDate != null
+    val isCompleted = AuthViewModel.isPickupCompleted
     val userName = "Jermain"
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentDestination = navBackStackEntry?.destination
 
     Scaffold(
         topBar = {
@@ -54,34 +42,6 @@ fun HomeScreen(navController: NavHostController) {
                     containerColor = MaterialTheme.colorScheme.background
                 )
             )
-        },
-        bottomBar = {
-            NavigationBar(
-                containerColor = MaterialTheme.colorScheme.surface,
-                tonalElevation = 8.dp
-            ) {
-                val items = listOf(
-                    BottomBarItem.Home,
-                    BottomBarItem.History,
-                    BottomBarItem.Profile
-                )
-                items.forEach { item ->
-                    NavigationBarItem(
-                        icon = { Icon(item.icon, contentDescription = item.title) },
-                        label = { Text(item.title) },
-                        selected = currentDestination?.hierarchy?.any { it.route == item.route } == true,
-                        onClick = {
-                            navController.navigate(item.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
-                                }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        }
-                    )
-                }
-            }
         }
     ) { padding ->
         Column(
@@ -91,6 +51,18 @@ fun HomeScreen(navController: NavHostController) {
                 .background(MaterialTheme.colorScheme.background)
                 .verticalScroll(rememberScrollState())
         ) {
+            // Tagline subtitle under the title
+            Text(
+                text = "Let's make waste management simple and eco-friendly",
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                    fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
+                    lineHeight = 20.sp
+                ),
+                color = Color.White.copy(alpha = 0.85f),
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+            )
+
             // Hero Welcome Section
             Box(
                 modifier = Modifier
@@ -109,18 +81,10 @@ fun HomeScreen(navController: NavHostController) {
             ) {
                 Column {
                     Text(
-                        text = "Let's make waste management simple and eco-friendly",
+                        text = "\"The greatest threat to our planet is the belief that someone else will save it.\"",
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
-                            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                            lineHeight = 22.sp
+                            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
                         ),
-                        color = Color.White.copy(alpha = 0.9f)
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = "Welcome back, $userName!",
-                        style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
@@ -146,7 +110,8 @@ fun HomeScreen(navController: NavHostController) {
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
                 shape = RoundedCornerShape(28.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = if (hasScheduledPickup) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
+                    containerColor = if (isCompleted) Color(0xFF1B5E20) // Deep success green
+                    else if (hasScheduledPickup) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
                     else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
                 )
             ) {
@@ -154,7 +119,49 @@ fun HomeScreen(navController: NavHostController) {
                     modifier = Modifier.padding(28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    if (hasScheduledPickup) {
+                    if (isCompleted) {
+                        Box(
+                            modifier = Modifier
+                                .size(64.dp)
+                                .clip(CircleShape)
+                                .background(Color.White),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.Check, contentDescription = null, tint = Color(0xFF1B5E20), modifier = Modifier.size(40.dp))
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = "Pickup Successful!",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = Color.White,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "Impact: 5kg CO2 Saved 🌿",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = Color.White.copy(alpha = 0.9f),
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        Text(
+                            text = "Thank you for making the world greener!",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.7f),
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(20.dp))
+                        Button(
+                            onClick = { 
+                                AuthViewModel.isPickupCompleted = false
+                                AuthViewModel.scheduledPickupDate = null 
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = Color.White),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Dismiss", color = Color(0xFF1B5E20), fontWeight = FontWeight.Bold)
+                        }
+                    } else if (hasScheduledPickup) {
                         Box(
                             modifier = Modifier
                                 .size(64.dp)
@@ -231,7 +238,7 @@ fun HomeScreen(navController: NavHostController) {
                 }
             }
 
-            if (hasScheduledPickup) {
+            if (hasScheduledPickup && !isCompleted) {
                 Spacer(modifier = Modifier.height(24.dp))
                 
                 Text(

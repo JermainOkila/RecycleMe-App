@@ -18,18 +18,28 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.jermain.recycleme.navigation.ROUTE_LOGIN
+import com.jermain.recycleme.navigation.ROUTE_REGISTER
 import com.jermain.recycleme.navigation.ROUTE_SPLASH
 import com.jermain.recycleme.ui.theme.DarkBackground
 import com.jermain.recycleme.ui.theme.GreenPrimary
 import com.jermain.recycleme.ui.theme.RecycleMeTheme
+import com.jermain.recycleme.viewmodels.AuthViewModel
 import kotlinx.coroutines.delay
 
 @Composable
 fun SplashScreen(navController: NavHostController) {
     LaunchedEffect(Unit) {
-        delay(3000) // 3 seconds delay for splash
-        navController.navigate(ROUTE_LOGIN) {
-            popUpTo(ROUTE_SPLASH) { inclusive = true }
+        delay(3000) 
+        
+        // Logic for First Time User Flow
+        if (AuthViewModel.isFirstTimeUser) {
+            navController.navigate(ROUTE_REGISTER) {
+                popUpTo(ROUTE_SPLASH) { inclusive = true }
+            }
+        } else {
+            navController.navigate(ROUTE_LOGIN) {
+                popUpTo(ROUTE_SPLASH) { inclusive = true }
+            }
         }
     }
 

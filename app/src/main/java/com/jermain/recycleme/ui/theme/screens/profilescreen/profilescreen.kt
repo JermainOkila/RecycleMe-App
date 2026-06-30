@@ -41,11 +41,6 @@ fun ProfileScreen(navController: NavHostController) {
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text(if (isFirstTime) "Complete Profile" else "My Profile", fontWeight = FontWeight.Bold) },
-                navigationIcon = {
-                    IconButton(onClick = { navController.navigate(ROUTE_HOME) }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                    }
-                },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = Color.Transparent
                 )
@@ -139,15 +134,15 @@ fun ProfileScreen(navController: NavHostController) {
             if (isFirstTime) {
                 Button(
                     onClick = { 
-                        // In a real app, save profile data here
-                        navController.navigate(ROUTE_SCHEDULE_PICKUP) 
+                        // First time user going to Home Dashboard as requested
+                        navController.navigate(ROUTE_HOME) 
                     },
                     modifier = Modifier.fillMaxWidth().height(56.dp).padding(bottom = 8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = GreenPrimary),
                     shape = RoundedCornerShape(12.dp),
                     enabled = name.isNotBlank() && email.isNotBlank() && address.isNotBlank()
                 ) {
-                    Text("Schedule My First Pickup", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text("Save & Continue", fontWeight = FontWeight.Bold, fontSize = 18.sp)
                     Spacer(modifier = Modifier.width(8.dp))
                     Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
                 }
