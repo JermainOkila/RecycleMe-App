@@ -26,12 +26,14 @@ import androidx.navigation.compose.rememberNavController
 import com.jermain.recycleme.ui.theme.DarkBackground
 import com.jermain.recycleme.ui.theme.GreenPrimary
 import com.jermain.recycleme.ui.theme.RecycleMeTheme
+import com.jermain.recycleme.viewmodels.AuthViewModel
 
 data class HistoryItem(val date: String, val type: String, val status: String)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CollectionHistoryScreen(navController: NavHostController) {
+    val userName = AuthViewModel.userName
     val historyList = listOf(
         HistoryItem("10/03/2025", "Recyclable", "Completed"),
         HistoryItem("03/03/2025", "General Waste", "Completed"),
@@ -53,6 +55,16 @@ fun CollectionHistoryScreen(navController: NavHostController) {
                 .padding(padding)
                 .padding(16.dp)
         ) {
+            if (userName.isNotBlank()) {
+                Text(
+                    text = "$userName's Collections",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                    modifier = Modifier.padding(bottom = 16.dp)
+                )
+            }
+
             if (historyList.isEmpty()) {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Text("No history found", color = Color.Gray)

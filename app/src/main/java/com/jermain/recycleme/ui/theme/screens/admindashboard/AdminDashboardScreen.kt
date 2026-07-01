@@ -2,13 +2,13 @@ package com.jermain.recycleme.ui.theme.screens.admindashboard
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -39,7 +39,7 @@ fun AdminDashboardScreen(navController: NavHostController) {
                 title = { Text("Admin Control Center", fontWeight = FontWeight.ExtraBold) },
                 actions = {
                     IconButton(onClick = { navController.navigate(ROUTE_LOGIN) }) {
-                        Icon(Icons.Default.ExitToApp, contentDescription = "Logout")
+                        Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = "Logout")
                     }
                 }
             )
@@ -50,75 +50,102 @@ fun AdminDashboardScreen(navController: NavHostController) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(16.dp)
-                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             // Summary Statistics Section
-            Text(
-                text = "Operational Overview",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = Color.White
-            )
-            
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatCard(label = "Pending Pickups", count = "24", icon = Icons.Default.PendingActions, color = Color(0xFFFFA000), modifier = Modifier.weight(1f))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                StatCard(label = "Pending", count = "24", icon = Icons.Default.PendingActions, color = Color(0xFFFFA000), modifier = Modifier.weight(1f))
                 StatCard(label = "Active Trucks", count = "08", icon = Icons.Default.LocalShipping, color = GreenPrimary, modifier = Modifier.weight(1f))
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Waste Analytics Section
+            Text(
+                text = "Waste Analytics",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            WasteAnalyticsCard()
+
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Pickup Management Section
             Text(
-                text = "Recent Pickup Requests",
-                style = MaterialTheme.typography.titleLarge,
+                text = "Recent Request",
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
             
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Sample Admin Pickup Cards
+            // Only Jermain remains
             AdminPickupCard(resident = "Jermain", area = "Westlands", type = "Recyclable", time = "10:30 AM")
-            AdminPickupCard(resident = "Alice Smith", area = "Kilimani", type = "General Waste", time = "11:45 AM")
-            AdminPickupCard(resident = "Bob Johnson", area = "Karen", type = "Organic", time = "01:15 PM")
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             // Fleet Management Summary
             Text(
                 text = "Fleet Status",
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = Color.White
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
-
             FleetItem(truckId = "TRK-001", status = "In Transit", area = "Westlands")
-            FleetItem(truckId = "TRK-005", status = "Maintenance", area = "Depot")
             
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.weight(1f))
 
             // Admin Action: Notify Completion
             Button(
                 onClick = { 
                     AuthViewModel.isPickupCompleted = true 
-                    // In a real app, this would trigger a backend notification system
                 },
-                modifier = Modifier.fillMaxWidth().height(56.dp),
+                modifier = Modifier.fillMaxWidth().height(50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = GreenPrimary),
-                shape = RoundedCornerShape(16.dp)
+                shape = RoundedCornerShape(12.dp)
             ) {
-                Icon(Icons.Default.DoneAll, contentDescription = null)
-                Spacer(modifier = Modifier.width(12.dp))
-                Text("Complete All Pickups & Notify Users", fontWeight = FontWeight.Bold)
+                Icon(Icons.Default.DoneAll, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Complete & Notify Users", fontWeight = FontWeight.Bold)
             }
-
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(8.dp))
         }
+    }
+}
+
+@Composable
+fun WasteAnalyticsCard() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+    ) {
+        Column(modifier = Modifier.padding(12.dp)) {
+            AnalyticsBar(label = "General", percentage = 0.65f, color = Color.Gray)
+            Spacer(modifier = Modifier.height(8.dp))
+            AnalyticsBar(label = "Recyclable", percentage = 0.45f, color = GreenPrimary)
+            Spacer(modifier = Modifier.height(8.dp))
+            AnalyticsBar(label = "Organic", percentage = 0.25f, color = Color(0xFFFFA000))
+        }
+    }
+}
+
+@Composable
+fun AnalyticsBar(label: String, percentage: Float, color: Color) {
+    Column {
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(text = label, fontSize = 12.sp, color = Color.LightGray)
+            Text(text = "${(percentage * 100).toInt()}%", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        }
+        Spacer(modifier = Modifier.height(2.dp))
+        LinearProgressIndicator(
+            progress = { percentage },
+            modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+            color = color,
+            trackColor = color.copy(alpha = 0.1f)
+        )
     }
 }
 
@@ -126,17 +153,19 @@ fun AdminDashboardScreen(navController: NavHostController) {
 fun StatCard(label: String, count: String, icon: ImageVector, color: Color, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier,
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp),
-            horizontalAlignment = Alignment.Start
+        Row(
+            modifier = Modifier.padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(28.dp))
-            Spacer(modifier = Modifier.height(12.dp))
-            Text(text = count, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
-            Text(text = label, fontSize = 12.sp, color = Color.Gray, fontWeight = FontWeight.Medium)
+            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(24.dp))
+            Spacer(modifier = Modifier.width(12.dp))
+            Column {
+                Text(text = count, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color.White)
+                Text(text = label, fontSize = 11.sp, color = Color.Gray)
+            }
         }
     }
 }
@@ -148,32 +177,42 @@ fun AdminPickupCard(resident: String, area: String, type: String, time: String) 
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier.size(44.dp).clip(CircleShape).background(GreenPrimary.copy(alpha = 0.1f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.Person, contentDescription = null, tint = GreenPrimary)
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier.size(44.dp).clip(CircleShape).background(GreenPrimary.copy(alpha = 0.1f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Person, contentDescription = null, tint = GreenPrimary)
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = resident, fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(text = "$area • $time", fontSize = 12.sp, color = Color.Gray)
+                }
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+                ) {
+                    Text(
+                        text = type,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = GreenPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = resident, fontWeight = FontWeight.Bold, color = Color.White)
-                Text(text = "$area • $time", fontSize = 12.sp, color = Color.Gray)
-            }
-            Surface(
-                shape = RoundedCornerShape(8.dp),
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
+            Spacer(modifier = Modifier.height(12.dp))
+            Button(
+                onClick = { /* Simulated Dispatch logic */ },
+                modifier = Modifier.fillMaxWidth().height(40.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
+                shape = RoundedCornerShape(12.dp)
             ) {
-                Text(
-                    text = type,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = GreenPrimary,
-                    fontWeight = FontWeight.Bold
-                )
+                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Dispatch Truck", fontSize = 14.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

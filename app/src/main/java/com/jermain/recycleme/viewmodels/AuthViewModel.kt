@@ -14,6 +14,11 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
     companion object {
         var isFirstTimeUser by mutableStateOf(true)
         
+        // User Profile Info
+        var userName by mutableStateOf("")
+        var userEmail by mutableStateOf("")
+        var userAddress by mutableStateOf("")
+        
         // Observable storage for the scheduled pickup
         var scheduledPickupDate by mutableStateOf<String?>(null)
         var scheduledPickupTime by mutableStateOf<String?>(null)

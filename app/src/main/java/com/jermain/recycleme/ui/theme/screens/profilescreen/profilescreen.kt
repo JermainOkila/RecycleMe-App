@@ -33,9 +33,9 @@ import com.jermain.recycleme.viewmodels.AuthViewModel
 @Composable
 fun ProfileScreen(navController: NavHostController) {
     val isFirstTime = AuthViewModel.isFirstTimeUser
-    var name by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
-    var address by remember { mutableStateOf("") }
+    var name by remember { mutableStateOf(AuthViewModel.userName) }
+    var email by remember { mutableStateOf(AuthViewModel.userEmail) }
+    var address by remember { mutableStateOf(AuthViewModel.userAddress) }
     
     Scaffold(
         topBar = {
@@ -134,6 +134,12 @@ fun ProfileScreen(navController: NavHostController) {
             if (isFirstTime) {
                 Button(
                     onClick = { 
+                        // Save profile data to ViewModel
+                        AuthViewModel.userName = name
+                        AuthViewModel.userEmail = email
+                        AuthViewModel.userAddress = address
+                        AuthViewModel.isFirstTimeUser = false
+
                         // First time user going to Home Dashboard as requested
                         navController.navigate(ROUTE_HOME) 
                     },

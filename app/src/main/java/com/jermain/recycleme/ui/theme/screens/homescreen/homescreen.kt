@@ -32,7 +32,7 @@ import com.jermain.recycleme.viewmodels.AuthViewModel
 fun HomeScreen(navController: NavHostController) {
     val hasScheduledPickup = AuthViewModel.scheduledPickupDate != null
     val isCompleted = AuthViewModel.isPickupCompleted
-    val userName = "Jermain"
+    val userName = AuthViewModel.userName.ifBlank { "Resident" }
 
     Scaffold(
         topBar = {
