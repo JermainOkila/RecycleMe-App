@@ -25,7 +25,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.jermain.recycleme.navigation.ROUTE_LOGIN
 import com.jermain.recycleme.ui.theme.RecycleMeTheme
-import com.jermain.recycleme.viewmodels.AuthViewModel
+import com.jermain.recycleme.data.AuthViewModel
 
 @Composable
 fun RegisterScreen(navController: NavHostController) {

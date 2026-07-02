@@ -23,7 +23,7 @@ import com.jermain.recycleme.navigation.ROUTE_SPLASH
 import com.jermain.recycleme.ui.theme.DarkBackground
 import com.jermain.recycleme.ui.theme.GreenPrimary
 import com.jermain.recycleme.ui.theme.RecycleMeTheme
-import com.jermain.recycleme.viewmodels.AuthViewModel
+import com.jermain.recycleme.data.AuthViewModel
 import kotlinx.coroutines.delay
 
 @Composable

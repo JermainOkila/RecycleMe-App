@@ -1,6 +1,5 @@
 package com.jermain.recycleme.ui.theme.screens.pickupscreen
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -12,7 +11,6 @@ import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -23,11 +21,10 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.jermain.recycleme.navigation.ROUTE_HOME
-import com.jermain.recycleme.navigation.ROUTE_SUCCESS
 import com.jermain.recycleme.ui.theme.DarkBackground
 import com.jermain.recycleme.ui.theme.GreenPrimary
 import com.jermain.recycleme.ui.theme.RecycleMeTheme
-import com.jermain.recycleme.viewmodels.AuthViewModel
+import com.jermain.recycleme.data.AuthViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

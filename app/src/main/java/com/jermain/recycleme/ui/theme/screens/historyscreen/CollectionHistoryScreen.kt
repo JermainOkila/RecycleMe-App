@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -26,17 +27,20 @@ import com.jermain.recycleme.models.Pickup
 import com.jermain.recycleme.ui.theme.DarkBackground
 import com.jermain.recycleme.ui.theme.GreenPrimary
 import com.jermain.recycleme.ui.theme.RecycleMeTheme
-import com.jermain.recycleme.viewmodels.AuthViewModel
+import com.jermain.recycleme.data.AuthViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CollectionHistoryScreen(navController: NavHostController) {
+    val isPreview = LocalInspectionMode.current
     val authViewModel = AuthViewModel(navController, LocalContext.current)
     val userName = AuthViewModel.userName
     val historyList = AuthViewModel.userHistory
 
     LaunchedEffect(Unit) {
-        authViewModel.fetchHistory()
+        if (!isPreview) {
+            authViewModel.fetchHistory()
+        }
     }
 
     Scaffold(

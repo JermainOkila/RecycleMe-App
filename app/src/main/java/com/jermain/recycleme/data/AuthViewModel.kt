@@ -1,4 +1,4 @@
-package com.jermain.recycleme.viewmodels
+package com.jermain.recycleme.data
 
 import android.content.Context
 import android.widget.Toast
@@ -17,8 +17,8 @@ import com.jermain.recycleme.navigation.ROUTE_LOGIN
 import com.jermain.recycleme.navigation.ROUTE_PROFILE
 
 class AuthViewModel(val navController: NavHostController, val context: Context) {
-    private val auth: FirebaseAuth = FirebaseAuth.getInstance()
-    private val db: FirebaseFirestore = FirebaseFirestore.getInstance()
+    private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
+    private val db: FirebaseFirestore by lazy { FirebaseFirestore.getInstance() }
 
     companion object {
         var isFirstTimeUser by mutableStateOf(true)

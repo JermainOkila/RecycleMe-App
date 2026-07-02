@@ -1,7 +1,6 @@
 package com.jermain.recycleme.ui.theme.screens.homescreen
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -27,7 +26,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.jermain.recycleme.navigation.*
 import com.jermain.recycleme.ui.theme.RecycleMeTheme
-import com.jermain.recycleme.viewmodels.AuthViewModel
+import com.jermain.recycleme.data.AuthViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -318,21 +317,21 @@ fun HomeScreen(navController: NavHostController) {
 
                 Spacer(modifier = Modifier.height(24.dp))
                 // Additional Dashboard info for active pickups
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    InfoTile(
-                        icon = Icons.Default.History,
-                        label = "Track",
-                        modifier = Modifier.weight(1f)
-                    )
-                    InfoTile(
-                        icon = Icons.Default.EditCalendar,
-                        label = "Reschedule",
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+//                Row(
+//                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+//                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+//                ) {
+//                    InfoTile(
+//                        icon = Icons.Default.History,
+//                        label = "Track",
+//                        modifier = Modifier.weight(1f)
+//                    )
+//                    InfoTile(
+//                        icon = Icons.Default.EditCalendar,
+//                        label = "Reschedule",
+//                        modifier = Modifier.weight(1f)
+//                    )
+//                }
             }
             
             Spacer(modifier = Modifier.height(32.dp))
