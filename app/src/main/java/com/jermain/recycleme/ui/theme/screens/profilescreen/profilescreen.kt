@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -132,16 +133,10 @@ fun ProfileScreen(navController: NavHostController) {
             Spacer(modifier = Modifier.weight(1f))
 
             if (isFirstTime) {
+                val authViewModel = AuthViewModel(navController, LocalContext.current)
                 Button(
                     onClick = { 
-                        // Save profile data to ViewModel
-                        AuthViewModel.userName = name
-                        AuthViewModel.userEmail = email
-                        AuthViewModel.userAddress = address
-                        AuthViewModel.isFirstTimeUser = false
-
-                        // First time user going to Home Dashboard as requested
-                        navController.navigate(ROUTE_HOME) 
+                        authViewModel.saveProfile(name, email, address)
                     },
                     modifier = Modifier.fillMaxWidth().height(56.dp).padding(bottom = 8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = GreenPrimary),

@@ -7,39 +7,37 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import com.jermain.recycleme.models.Pickup
 import com.jermain.recycleme.ui.theme.DarkBackground
 import com.jermain.recycleme.ui.theme.GreenPrimary
 import com.jermain.recycleme.ui.theme.RecycleMeTheme
 import com.jermain.recycleme.viewmodels.AuthViewModel
 
-data class HistoryItem(val date: String, val type: String, val status: String)
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CollectionHistoryScreen(navController: NavHostController) {
+    val authViewModel = AuthViewModel(navController, LocalContext.current)
     val userName = AuthViewModel.userName
-    val historyList = listOf(
-        HistoryItem("10/03/2025", "Recyclable", "Completed"),
-        HistoryItem("03/03/2025", "General Waste", "Completed"),
-        HistoryItem("24/02/2025", "Organic", "Completed"),
-        HistoryItem("17/02/2025", "Recyclable", "Completed")
-    )
+    val historyList = AuthViewModel.userHistory
+
+    LaunchedEffect(Unit) {
+        authViewModel.fetchHistory()
+    }
 
     Scaffold(
         topBar = {
@@ -83,7 +81,7 @@ fun CollectionHistoryScreen(navController: NavHostController) {
 }
 
 @Composable
-fun HistoryCard(item: HistoryItem) {
+fun HistoryCard(item: Pickup) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -108,7 +106,7 @@ fun HistoryCard(item: HistoryItem) {
             Spacer(modifier = Modifier.width(16.dp))
             
             Column(modifier = Modifier.weight(1f)) {
-                Text(text = item.type, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
+                Text(text = item.wasteType, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
                 Text(text = item.date, fontSize = 14.sp, color = Color.Gray)
             }
             
@@ -117,7 +115,7 @@ fun HistoryCard(item: HistoryItem) {
                 color = GreenPrimary.copy(alpha = 0.2f)
             ) {
                 Text(
-                    text = item.status,
+                    text = item.status.replaceFirstChar { it.uppercase() },
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.labelSmall,
                     color = GreenPrimary,

@@ -11,12 +11,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -30,9 +32,14 @@ import com.jermain.recycleme.viewmodels.AuthViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(navController: NavHostController) {
+    val authViewModel = AuthViewModel(navController, LocalContext.current)
     val hasScheduledPickup = AuthViewModel.scheduledPickupDate != null
     val isCompleted = AuthViewModel.isPickupCompleted
     val userName = AuthViewModel.userName.ifBlank { "Resident" }
+
+    LaunchedEffect(Unit) {
+        authViewModel.fetchUserPickup()
+    }
 
     Scaffold(
         topBar = {

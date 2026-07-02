@@ -12,12 +12,14 @@ import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -33,6 +35,14 @@ import com.jermain.recycleme.viewmodels.AuthViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdminDashboardScreen(navController: NavHostController) {
+    val context = LocalContext.current
+    val authViewModel = AuthViewModel(navController, context)
+    val requests = AuthViewModel.allRequests
+
+    LaunchedEffect(Unit) {
+        authViewModel.fetchAllPickupsForAdmin()
+    }
+
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
@@ -80,8 +90,19 @@ fun AdminDashboardScreen(navController: NavHostController) {
                 color = Color.White
             )
             
-            // Only Jermain remains
-            AdminPickupCard(resident = "Jermain", area = "Westlands", type = "Recyclable", time = "10:30 AM")
+            // Dynamic Admin Pickup Cards
+            if (requests.isEmpty()) {
+                Text("No pending requests", color = Color.Gray, modifier = Modifier.padding(vertical = 12.dp))
+            } else {
+                requests.forEach { req ->
+                    AdminPickupCard(
+                        resident = req["residentName"] as? String ?: "Unknown",
+                        area = req["address"] as? String ?: "No Address",
+                        type = req["wasteType"] as? String ?: "General",
+                        time = req["time"] as? String ?: ""
+                    )
+                }
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -100,7 +121,7 @@ fun AdminDashboardScreen(navController: NavHostController) {
             // Admin Action: Notify Completion
             Button(
                 onClick = { 
-                    AuthViewModel.isPickupCompleted = true 
+                    authViewModel.completeAllPickups()
                 },
                 modifier = Modifier.fillMaxWidth().height(50.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = GreenPrimary),

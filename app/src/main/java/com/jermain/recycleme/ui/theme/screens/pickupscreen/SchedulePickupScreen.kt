@@ -15,6 +15,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -147,13 +148,10 @@ fun SchedulePickupScreen(navController: NavHostController) {
             Spacer(modifier = Modifier.weight(1f))
             Spacer(modifier = Modifier.height(40.dp))
 
+            val authViewModel = AuthViewModel(navController, LocalContext.current)
             Button(
                 onClick = { 
-                    AuthViewModel.scheduledPickupDate = pickupDate
-                    AuthViewModel.scheduledPickupTime = pickupTime
-                    AuthViewModel.scheduledWasteType = selectedWasteType
-                    AuthViewModel.isFirstTimeUser = false
-                    navController.navigate(ROUTE_SUCCESS) 
+                    authViewModel.savePickup(pickupDate, pickupTime, selectedWasteType)
                 },
                 modifier = Modifier.fillMaxWidth().height(58.dp),
                 enabled = selectedWasteType.isNotBlank() && pickupDate.length >= 8 && pickupTime.isNotBlank(),

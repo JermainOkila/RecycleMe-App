@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "106346650107",
+    "project_id": "recycleme7761",
+    "storage_bucket": "recycleme7761.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:106346650107:android:4534040c6f3cb2ada7d35e",
+        "android_client_info": {
+          "package_name": "com.jermain.recycleme"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBHIvNIYtWSNLcy4Ot04qAXH_CSA-md-G4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
