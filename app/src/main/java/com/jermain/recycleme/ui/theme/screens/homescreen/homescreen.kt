@@ -159,6 +159,7 @@ fun HomeScreen(navController: NavHostController) {
                         Spacer(modifier = Modifier.height(20.dp))
                         Button(
                             onClick = { 
+                                AuthViewModel.dismissedPickupId = AuthViewModel.lastCompletedPickupId
                                 AuthViewModel.isPickupCompleted = false
                                 AuthViewModel.scheduledPickupDate = null 
                             },

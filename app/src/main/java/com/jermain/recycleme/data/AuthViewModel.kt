@@ -1,6 +1,7 @@
 package com.jermain.recycleme.data
 
 import android.content.Context
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -15,6 +16,17 @@ import com.jermain.recycleme.navigation.ROUTE_ADMIN_DASHBOARD
 import com.jermain.recycleme.navigation.ROUTE_HOME
 import com.jermain.recycleme.navigation.ROUTE_LOGIN
 import com.jermain.recycleme.navigation.ROUTE_PROFILE
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.InputStream
 
 class AuthViewModel(val navController: NavHostController, val context: Context) {
     private val auth: FirebaseAuth by lazy { FirebaseAuth.getInstance() }
@@ -27,12 +39,15 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
         var userName by mutableStateOf("")
         var userEmail by mutableStateOf("")
         var userAddress by mutableStateOf("")
+        var userProfilePic by mutableStateOf("")
         
         // Observable storage for the scheduled pickup
         var scheduledPickupDate by mutableStateOf<String?>(null)
         var scheduledPickupTime by mutableStateOf<String?>(null)
         var scheduledWasteType by mutableStateOf<String?>(null)
         var isPickupCompleted by mutableStateOf(false)
+        var lastCompletedPickupId by mutableStateOf<String?>(null)
+        var dismissedPickupId by mutableStateOf<String?>(null)
 
         // Admin and History lists
         val allRequests = mutableStateListOf<Map<String, Any>>()
@@ -55,6 +70,7 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
                             userName = document.getString("fullName") ?: ""
                             userEmail = document.getString("email") ?: ""
                             userAddress = document.getString("homeAddress") ?: ""
+                            userProfilePic = document.getString("profileImageUrl") ?: ""
                             
                             if (role == "ADMIN") {
                                 navController.navigate(ROUTE_ADMIN_DASHBOARD) {
@@ -109,23 +125,70 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
         }
     }
 
-    fun saveProfile(name: String, email: String, address: String) {
+    fun saveProfile(name: String, email: String, address: String, imageUri: Uri? = null) {
         val userId = auth.currentUser?.uid
         if (userId != null) {
-            val updateMap = hashMapOf(
-                "fullName" to name,
-                "email" to email,
-                "homeAddress" to address
-            )
-            db.collection("users").document(userId).update(updateMap as Map<String, Any>).addOnSuccessListener {
-                userName = name
-                userEmail = email
-                userAddress = address
-                isFirstTimeUser = false
-                navController.navigate(ROUTE_HOME)
-            }.addOnFailureListener {
-                Toast.makeText(context, "Failed to save profile", Toast.LENGTH_SHORT).show()
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    var uploadedImageUrl = userProfilePic
+                    if (imageUri != null) {
+                        uploadedImageUrl = uploadToCloudinary(context, imageUri)
+                    }
+
+                    val updateMap = hashMapOf(
+                        "fullName" to name,
+                        "email" to email,
+                        "homeAddress" to address,
+                        "profileImageUrl" to uploadedImageUrl
+                    )
+                    
+                    db.collection("users").document(userId).update(updateMap as Map<String, Any>).await()
+                    
+                    withContext(Dispatchers.Main) {
+                        userName = name
+                        userEmail = email
+                        userAddress = address
+                        userProfilePic = uploadedImageUrl
+                        isFirstTimeUser = false
+                        Toast.makeText(context, "Profile saved", Toast.LENGTH_SHORT).show()
+                        navController.navigate(ROUTE_HOME)
+                    }
+                } catch (e: Exception) {
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(context, "Failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                    }
+                }
             }
+        }
+    }
+
+    private suspend fun uploadToCloudinary(context: Context, uri: Uri): String {
+        return withContext(Dispatchers.IO) {
+            val contentResolver = context.contentResolver
+            val inputStream: InputStream? = contentResolver.openInputStream(uri)
+            val fileByte = inputStream?.readBytes() ?: throw Exception("Image failed to read")
+            
+            val uploadPreset = "app_image"
+            val cloudinaryUrl = "https://api.cloudinary.com/v1_1/dncydbxdd/image/upload"
+
+            val requestBody = MultipartBody.Builder().setType(MultipartBody.FORM)
+                .addFormDataPart("file", "image.jpg",
+                    fileByte.toRequestBody("image/*".toMediaTypeOrNull()))
+                .addFormDataPart("upload_preset", uploadPreset).build()
+            
+            val request = Request.Builder().url(cloudinaryUrl).post(requestBody).build()
+            val response = OkHttpClient().newCall(request).execute()
+            val responseBody = response.body?.string()
+            
+            if (!response.isSuccessful) {
+                val errorMessage = Regex("\"message\":\"(.*?)\"").find(responseBody ?: "")?.groupValues?.get(1)
+                    ?: "Upload failed with code ${response.code}"
+                throw Exception(errorMessage)
+            }
+            
+            val secureUrl = Regex("\"secure_url\":\"(.*?)\"")
+                .find(responseBody ?: "")?.groupValues?.get(1)
+            secureUrl ?: throw Exception("failed to get image url")
         }
     }
 
@@ -168,6 +231,12 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
                         scheduledWasteType = doc.getString("wasteType")
                         isPickupCompleted = false
                     } else {
+                        // No pending pickups, clear the scheduled data
+                        scheduledPickupDate = null
+                        scheduledPickupTime = null
+                        scheduledWasteType = null
+                        
+                        // Check for the most recent completed pickup to show success message
                         db.collection("pickups")
                             .whereEqualTo("residentId", userId)
                             .whereEqualTo("status", "completed")
@@ -176,9 +245,17 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
                             .get()
                             .addOnSuccessListener { completedSnapshot ->
                                 if (!completedSnapshot.isEmpty) {
-                                    isPickupCompleted = true
+                                    val doc = completedSnapshot.documents[0]
+                                    val pickupId = doc.id
+                                    lastCompletedPickupId = pickupId
+                                    
+                                    // Only show completion UI if the user hasn't dismissed this specific pickup
+                                    if (pickupId != dismissedPickupId) {
+                                        isPickupCompleted = true
+                                    } else {
+                                        isPickupCompleted = false
+                                    }
                                 } else {
-                                    scheduledPickupDate = null
                                     isPickupCompleted = false
                                 }
                             }

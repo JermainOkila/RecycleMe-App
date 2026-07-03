@@ -1,11 +1,16 @@
 package com.jermain.recycleme.ui.theme.screens.profilescreen
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -21,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import coil.compose.AsyncImage
 import com.jermain.recycleme.navigation.ROUTE_LOGIN
 import com.jermain.recycleme.ui.theme.DarkBackground
 import com.jermain.recycleme.ui.theme.GreenPrimary
@@ -36,7 +43,14 @@ fun ProfileScreen(navController: NavHostController) {
     var name by remember { mutableStateOf(AuthViewModel.userName) }
     var email by remember { mutableStateOf(AuthViewModel.userEmail) }
     var address by remember { mutableStateOf(AuthViewModel.userAddress) }
+    var imageUri by remember { mutableStateOf<Uri?>(null) }
     
+    val launcher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        imageUri = uri
+    }
+
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
@@ -47,7 +61,7 @@ fun ProfileScreen(navController: NavHostController) {
                         letterSpacing = 1.sp
                     ) 
                 },
-                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent
                 ),
                 actions = {
@@ -75,7 +89,8 @@ fun ProfileScreen(navController: NavHostController) {
                 modifier = Modifier
                     .size(130.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f)),
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.2f))
+                    .clickable(enabled = isEditing) { launcher.launch("image/*") },
                 contentAlignment = Alignment.Center
             ) {
                 Surface(
@@ -83,12 +98,28 @@ fun ProfileScreen(navController: NavHostController) {
                     shape = CircleShape,
                     color = GreenPrimary.copy(alpha = 0.1f)
                 ) {
-                    Icon(
-                        Icons.Default.Person,
-                        contentDescription = null,
-                        modifier = Modifier.padding(24.dp),
-                        tint = GreenPrimary
-                    )
+                    if (imageUri != null) {
+                        AsyncImage(
+                            model = imageUri,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else if (AuthViewModel.userProfilePic.isNotBlank()) {
+                        AsyncImage(
+                            model = AuthViewModel.userProfilePic,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Icon(
+                            Icons.Default.Person,
+                            contentDescription = null,
+                            modifier = Modifier.padding(24.dp),
+                            tint = GreenPrimary
+                        )
+                    }
                 }
                 // Small Edit Badge on Avatar
                 if (isEditing) {
@@ -122,7 +153,7 @@ fun ProfileScreen(navController: NavHostController) {
                 val authViewModel = AuthViewModel(navController, LocalContext.current)
                 Button(
                     onClick = { 
-                        authViewModel.saveProfile(name, email, address)
+                        authViewModel.saveProfile(name, email, address, imageUri)
                         isEditing = false
                     },
                     modifier = Modifier.fillMaxWidth().height(56.dp).padding(bottom = 8.dp),
@@ -167,7 +198,7 @@ fun ProfileScreen(navController: NavHostController) {
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Red.copy(alpha = 0.8f)),
                     border = androidx.compose.foundation.BorderStroke(1.dp, Color.Red.copy(alpha = 0.3f))
                 ) {
-                    Icon(Icons.Default.Logout, contentDescription = null, modifier = Modifier.size(20.dp))
+                    Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(modifier = Modifier.width(12.dp))
                     Text("Logout Session", fontWeight = FontWeight.Bold)
                 }
