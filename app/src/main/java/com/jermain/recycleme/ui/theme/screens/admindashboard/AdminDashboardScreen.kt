@@ -42,6 +42,7 @@ fun AdminDashboardScreen(navController: NavHostController) {
 
     LaunchedEffect(Unit) {
         if (!isPreview) {
+            authViewModel.fetchUserProfile()
             authViewModel.fetchAllPickupsForAdmin()
         }
     }
@@ -131,7 +132,9 @@ fun AdminDashboardScreen(navController: NavHostController) {
                         resident = req["residentName"] as? String ?: "Unknown",
                         area = req["address"] as? String ?: "No Address",
                         type = req["wasteType"] as? String ?: "General",
-                        time = req["time"] as? String ?: ""
+                        time = req["time"] as? String ?: "",
+                        status = req["status"] as? String ?: "pending",
+                        onDispatch = { authViewModel.dispatchPickup(req["id"] as String) }
                     )
                 }
             }
@@ -209,7 +212,7 @@ fun StatCard(label: String, count: String, icon: ImageVector, color: Color, modi
 }
 
 @Composable
-fun AdminPickupCard(resident: String, area: String, type: String, time: String) {
+fun AdminPickupCard(resident: String, area: String, type: String, time: String, status: String, onDispatch: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         shape = RoundedCornerShape(20.dp),
@@ -241,17 +244,37 @@ fun AdminPickupCard(resident: String, area: String, type: String, time: String) 
                     )
                 }
             }
-            Spacer(modifier = Modifier.height(10.dp))
-            Button(
-                onClick = { /* Dispatch */ },
-                modifier = Modifier.fillMaxWidth().height(38.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
-                shape = RoundedCornerShape(10.dp),
-                contentPadding = PaddingValues(0.dp)
-            ) {
-                Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(14.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Dispatch", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            
+            if (status == "pending") {
+                Spacer(modifier = Modifier.height(10.dp))
+                Button(
+                    onClick = onDispatch,
+                    modifier = Modifier.fillMaxWidth().height(38.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary),
+                    shape = RoundedCornerShape(10.dp),
+                    contentPadding = PaddingValues(0.dp)
+                ) {
+                    Icon(Icons.AutoMirrored.Filled.Send, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Dispatch Truck", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                }
+            } else if (status == "dispatched") {
+                Spacer(modifier = Modifier.height(10.dp))
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    color = GreenPrimary.copy(alpha = 0.1f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Icon(Icons.Default.LocalShipping, contentDescription = null, tint = GreenPrimary, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Truck Dispatched", color = GreenPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    }
+                }
             }
         }
     }

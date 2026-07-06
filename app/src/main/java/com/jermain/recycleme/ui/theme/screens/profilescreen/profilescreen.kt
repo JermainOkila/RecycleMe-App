@@ -28,11 +28,13 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import coil.compose.AsyncImage
+import com.jermain.recycleme.navigation.ROUTE_HOME
 import com.jermain.recycleme.navigation.ROUTE_LOGIN
 import com.jermain.recycleme.ui.theme.DarkBackground
 import com.jermain.recycleme.ui.theme.GreenPrimary
 import com.jermain.recycleme.ui.theme.RecycleMeTheme
 import com.jermain.recycleme.data.AuthViewModel
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -60,6 +62,17 @@ fun ProfileScreen(navController: NavHostController) {
                         fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 1.sp
                     ) 
+                },
+                navigationIcon = {
+                    if (!isFirstTime) {
+                        IconButton(onClick = { 
+                            navController.navigate(ROUTE_HOME) {
+                                popUpTo(ROUTE_HOME) { inclusive = true }
+                            }
+                        }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                        }
+                    }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = Color.Transparent

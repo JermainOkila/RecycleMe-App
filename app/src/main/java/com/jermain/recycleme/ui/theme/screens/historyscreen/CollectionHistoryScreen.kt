@@ -7,7 +7,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,11 +23,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import com.jermain.recycleme.navigation.ROUTE_HOME
 import com.jermain.recycleme.models.Pickup
 import com.jermain.recycleme.ui.theme.DarkBackground
 import com.jermain.recycleme.ui.theme.GreenPrimary
 import com.jermain.recycleme.ui.theme.RecycleMeTheme
 import com.jermain.recycleme.data.AuthViewModel
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,6 +43,7 @@ fun CollectionHistoryScreen(navController: NavHostController) {
 
     LaunchedEffect(Unit) {
         if (!isPreview) {
+            authViewModel.fetchUserProfile()
             authViewModel.fetchHistory()
         }
     }
@@ -46,7 +51,16 @@ fun CollectionHistoryScreen(navController: NavHostController) {
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Collection History", fontWeight = FontWeight.Bold) }
+                title = { Text("Collection History", fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = { 
+                        navController.navigate(ROUTE_HOME) {
+                            popUpTo(ROUTE_HOME) { inclusive = true }
+                        }
+                    }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                }
             )
         },
         containerColor = DarkBackground
@@ -86,6 +100,12 @@ fun CollectionHistoryScreen(navController: NavHostController) {
 
 @Composable
 fun HistoryCard(item: Pickup) {
+    val statusColor = when (item.status.lowercase()) {
+        "pending" -> Color(0xFFFFA000) // Orange
+        "completed" -> GreenPrimary
+        else -> Color.Gray
+    }
+
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
@@ -101,28 +121,41 @@ fun HistoryCard(item: Pickup) {
                 modifier = Modifier
                     .size(48.dp)
                     .clip(CircleShape)
-                    .background(GreenPrimary.copy(alpha = 0.1f)),
+                    .background(statusColor.copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.Check, contentDescription = null, tint = GreenPrimary)
+                if (item.status == "completed" && item.profileImageUrl.isNotBlank()) {
+                    AsyncImage(
+                        model = item.profileImageUrl,
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Icon(
+                        if (item.status == "completed") Icons.Default.Check else Icons.Default.PendingActions, 
+                        contentDescription = null, 
+                        tint = statusColor
+                    )
+                }
             }
             
             Spacer(modifier = Modifier.width(16.dp))
             
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = item.wasteType, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
-                Text(text = item.date, fontSize = 14.sp, color = Color.Gray)
+                Text(text = "${item.date} • ${item.time}", fontSize = 14.sp, color = Color.Gray)
             }
             
             Surface(
                 shape = RoundedCornerShape(8.dp),
-                color = GreenPrimary.copy(alpha = 0.2f)
+                color = statusColor.copy(alpha = 0.2f)
             ) {
                 Text(
                     text = item.status.replaceFirstChar { it.uppercase() },
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.labelSmall,
-                    color = GreenPrimary,
+                    color = statusColor,
                     fontWeight = FontWeight.Bold
                 )
             }

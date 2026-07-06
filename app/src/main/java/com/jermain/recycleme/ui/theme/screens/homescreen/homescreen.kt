@@ -33,10 +33,12 @@ import com.jermain.recycleme.data.AuthViewModel
 fun HomeScreen(navController: NavHostController) {
     val authViewModel = AuthViewModel(navController, LocalContext.current)
     val hasScheduledPickup = AuthViewModel.scheduledPickupDate != null
+    val isDispatched = AuthViewModel.pickupStatus == "dispatched"
     val isCompleted = AuthViewModel.isPickupCompleted
     val userName = AuthViewModel.userName.ifBlank { "Resident" }
 
     LaunchedEffect(Unit) {
+        authViewModel.fetchUserProfile()
         authViewModel.fetchUserPickup()
     }
 
@@ -245,7 +247,7 @@ fun HomeScreen(navController: NavHostController) {
                 }
             }
 
-            if (hasScheduledPickup && !isCompleted) {
+            if (isDispatched && !isCompleted) {
                 Spacer(modifier = Modifier.height(24.dp))
                 
                 Text(

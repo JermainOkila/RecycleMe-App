@@ -8,5 +8,6 @@ data class Pickup(
     val date: String = "",
     val time: String = "",
     val wasteType: String = "",
-    val status: String = "pending"
+    val status: String = "pending",
+    val profileImageUrl: String = ""
 )

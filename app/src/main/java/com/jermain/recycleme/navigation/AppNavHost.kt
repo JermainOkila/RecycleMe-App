@@ -65,11 +65,13 @@ fun AppNavHost(
                             selected = currentDestination?.hierarchy?.any { it.route == item.route } == true,
                             onClick = {
                                 navController.navigate(item.route) {
+                                    // Pop up to the start destination, clearing the backstack
                                     popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
+                                        saveState = false
+                                        inclusive = item.route == ROUTE_HOME
                                     }
                                     launchSingleTop = true
-                                    restoreState = true
+                                    restoreState = false
                                 }
                             }
                         )

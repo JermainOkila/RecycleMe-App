@@ -45,6 +45,7 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
         var scheduledPickupDate by mutableStateOf<String?>(null)
         var scheduledPickupTime by mutableStateOf<String?>(null)
         var scheduledWasteType by mutableStateOf<String?>(null)
+        var pickupStatus by mutableStateOf("") // "pending", "dispatched", "completed"
         var isPickupCompleted by mutableStateOf(false)
         var lastCompletedPickupId by mutableStateOf<String?>(null)
         var dismissedPickupId by mutableStateOf<String?>(null)
@@ -203,6 +204,7 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
                 "time" to time,
                 "wasteType" to type,
                 "status" to "pending",
+                "profileImageUrl" to userProfilePic,
                 "timestamp" to com.google.firebase.Timestamp.now()
             )
             db.collection("pickups").add(pickupMap).addOnSuccessListener {
@@ -222,36 +224,43 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
         if (userId != null) {
             db.collection("pickups")
                 .whereEqualTo("residentId", userId)
-                .whereEqualTo("status", "pending")
-                .addSnapshotListener { snapshot, _ ->
+                .whereIn("status", listOf("pending", "dispatched"))
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        android.util.Log.e("FirestoreError", "Fetch pending failed: ${error.message}")
+                        return@addSnapshotListener
+                    }
                     if (snapshot != null && !snapshot.isEmpty) {
                         val doc = snapshot.documents[0]
                         scheduledPickupDate = doc.getString("date")
                         scheduledPickupTime = doc.getString("time")
                         scheduledWasteType = doc.getString("wasteType")
+                        pickupStatus = doc.getString("status") ?: "pending"
                         isPickupCompleted = false
                     } else {
-                        // No pending pickups, clear the scheduled data
+                        // No active pickups, clear the scheduled data
                         scheduledPickupDate = null
                         scheduledPickupTime = null
                         scheduledWasteType = null
+                        pickupStatus = ""
                         
                         // Check for the most recent completed pickup to show success message
                         db.collection("pickups")
                             .whereEqualTo("residentId", userId)
                             .whereEqualTo("status", "completed")
-                            .orderBy("timestamp", Query.Direction.DESCENDING)
-                            .limit(1)
                             .get()
                             .addOnSuccessListener { completedSnapshot ->
                                 if (!completedSnapshot.isEmpty) {
-                                    val doc = completedSnapshot.documents[0]
-                                    val pickupId = doc.id
+                                    val doc = completedSnapshot.documents
+                                        .sortedByDescending { it.getTimestamp("timestamp") }
+                                        .firstOrNull()
+                                    
+                                    val pickupId = doc?.id
                                     lastCompletedPickupId = pickupId
                                     
-                                    // Only show completion UI if the user hasn't dismissed this specific pickup
-                                    if (pickupId != dismissedPickupId) {
+                                    if (pickupId != null && pickupId != dismissedPickupId) {
                                         isPickupCompleted = true
+                                        pickupStatus = "completed"
                                     } else {
                                         isPickupCompleted = false
                                     }
@@ -264,10 +273,22 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
         }
     }
 
+    fun dispatchPickup(pickupId: String) {
+        db.collection("pickups").document(pickupId)
+            .update("status", "dispatched")
+            .addOnSuccessListener {
+                Toast.makeText(context, "Pickup Dispatched!", Toast.LENGTH_SHORT).show()
+            }
+    }
+
     fun fetchAllPickupsForAdmin() {
         db.collection("pickups")
-            .whereEqualTo("status", "pending")
-            .addSnapshotListener { snapshot, _ ->
+            .whereIn("status", listOf("pending", "dispatched"))
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Toast.makeText(context, "Admin error: ${error.message}", Toast.LENGTH_SHORT).show()
+                    return@addSnapshotListener
+                }
                 if (snapshot != null) {
                     allRequests.clear()
                     snapshot.documents.forEach { doc ->
@@ -281,7 +302,7 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
 
     fun completeAllPickups() {
         db.collection("pickups")
-            .whereEqualTo("status", "pending")
+            .whereIn("status", listOf("pending", "dispatched"))
             .get()
             .addOnSuccessListener { snapshot ->
                 snapshot.documents.forEach { doc ->
@@ -295,17 +316,35 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
         if (userId != null) {
             db.collection("pickups")
                 .whereEqualTo("residentId", userId)
-                .whereEqualTo("status", "completed")
-                .orderBy("timestamp", Query.Direction.DESCENDING)
-                .addSnapshotListener { snapshot, _ ->
+                .addSnapshotListener { snapshot, error ->
+                    if (error != null) {
+                        android.util.Log.e("FirestoreError", "History failed: ${error.message}")
+                        return@addSnapshotListener
+                    }
                     if (snapshot != null) {
                         userHistory.clear()
-                        snapshot.documents.forEach { doc ->
-                            val pickup = doc.toObject(Pickup::class.java)
-                            if (pickup != null) userHistory.add(pickup)
-                        }
+                        // Sort in memory to avoid the index error
+                        val pickups = snapshot.documents.mapNotNull { doc ->
+                            doc.toObject(Pickup::class.java)?.copy(id = doc.id)
+                        }.sortedByDescending { it.date } // Temporary sort by date string
+                        
+                        userHistory.addAll(pickups)
                     }
                 }
+        }
+    }
+
+    fun fetchUserProfile() {
+        val userId = auth.currentUser?.uid
+        if (userId != null) {
+            db.collection("users").document(userId).get().addOnSuccessListener { document ->
+                if (document.exists()) {
+                    userName = document.getString("fullName") ?: ""
+                    userEmail = document.getString("email") ?: ""
+                    userAddress = document.getString("homeAddress") ?: ""
+                    userProfilePic = document.getString("profileImageUrl") ?: ""
+                }
+            }
         }
     }
 }
