@@ -1,6 +1,7 @@
 package com.jermain.recycleme.ui.theme.screens.historyscreen
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -9,8 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,14 +32,18 @@ import com.jermain.recycleme.ui.theme.GreenPrimary
 import com.jermain.recycleme.ui.theme.RecycleMeTheme
 import com.jermain.recycleme.data.AuthViewModel
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.foundation.ExperimentalFoundationApi
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun CollectionHistoryScreen(navController: NavHostController) {
     val isPreview = LocalInspectionMode.current
     val authViewModel = AuthViewModel(navController, LocalContext.current)
     val userName = AuthViewModel.userName
     val historyList = AuthViewModel.userHistory
+    
+    // Selection state
+    var selectedIds by remember { mutableStateOf(setOf<String>()) }
 
     LaunchedEffect(Unit) {
         if (!isPreview) {
@@ -51,14 +55,35 @@ fun CollectionHistoryScreen(navController: NavHostController) {
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
-                title = { Text("Collection History", fontWeight = FontWeight.Bold) },
+                title = { 
+                    Text(
+                        if (selectedIds.isEmpty()) "Collection History" else "${selectedIds.size} Selected", 
+                        fontWeight = FontWeight.Bold
+                    ) 
+                },
                 navigationIcon = {
-                    IconButton(onClick = { 
-                        navController.navigate(ROUTE_HOME) {
-                            popUpTo(ROUTE_HOME) { inclusive = true }
+                    if (selectedIds.isEmpty()) {
+                        IconButton(onClick = { 
+                            navController.navigate(ROUTE_HOME) {
+                                popUpTo(ROUTE_HOME) { inclusive = true }
+                            }
+                        }) {
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                         }
-                    }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    } else {
+                        IconButton(onClick = { selectedIds = emptySet() }) {
+                            Icon(Icons.Default.Close, contentDescription = "Clear selection")
+                        }
+                    }
+                },
+                actions = {
+                    if (selectedIds.isNotEmpty()) {
+                        IconButton(onClick = {
+                            authViewModel.deletePickups(selectedIds.toList())
+                            selectedIds = emptySet()
+                        }) {
+                            Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red)
+                        }
                     }
                 }
             )
@@ -71,7 +96,7 @@ fun CollectionHistoryScreen(navController: NavHostController) {
                 .padding(padding)
                 .padding(16.dp)
         ) {
-            if (userName.isNotBlank()) {
+            if (userName.isNotBlank() && selectedIds.isEmpty()) {
                 Text(
                     text = "$userName's Collections",
                     style = MaterialTheme.typography.headlineSmall,
@@ -90,7 +115,18 @@ fun CollectionHistoryScreen(navController: NavHostController) {
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(historyList) { item ->
-                        HistoryCard(item)
+                        HistoryCard(
+                            item = item,
+                            isSelected = selectedIds.contains(item.id),
+                            isInSelectionMode = selectedIds.isNotEmpty(),
+                            onToggleSelection = {
+                                selectedIds = if (selectedIds.contains(item.id)) {
+                                    selectedIds - item.id
+                                } else {
+                                    selectedIds + item.id
+                                }
+                            }
+                        )
                     }
                 }
             }
@@ -98,8 +134,14 @@ fun CollectionHistoryScreen(navController: NavHostController) {
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HistoryCard(item: Pickup) {
+fun HistoryCard(
+    item: Pickup, 
+    isSelected: Boolean, 
+    isInSelectionMode: Boolean, 
+    onToggleSelection: () -> Unit
+) {
     val statusColor = when (item.status.lowercase()) {
         "pending" -> Color(0xFFFFA000) // Orange
         "completed" -> GreenPrimary
@@ -107,9 +149,20 @@ fun HistoryCard(item: Pickup) {
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                onClick = { if (isInSelectionMode) onToggleSelection() },
+                onLongClick = { onToggleSelection() }
+            ),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+        colors = CardDefaults.cardColors(
+            containerColor = if (isSelected) 
+                GreenPrimary.copy(alpha = 0.2f) 
+            else 
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)
+        ),
+        border = if (isSelected) androidx.compose.foundation.BorderStroke(2.dp, GreenPrimary) else null
     ) {
         Row(
             modifier = Modifier
@@ -117,6 +170,15 @@ fun HistoryCard(item: Pickup) {
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            if (isInSelectionMode) {
+                Checkbox(
+                    checked = isSelected,
+                    onCheckedChange = { onToggleSelection() },
+                    colors = CheckboxDefaults.colors(checkedColor = GreenPrimary)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+
             Box(
                 modifier = Modifier
                     .size(48.dp)

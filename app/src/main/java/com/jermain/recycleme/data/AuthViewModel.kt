@@ -347,4 +347,17 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
             }
         }
     }
+
+    fun deletePickups(ids: List<String>) {
+        val batch = db.batch()
+        ids.forEach { id ->
+            val ref = db.collection("pickups").document(id)
+            batch.delete(ref)
+        }
+        batch.commit().addOnSuccessListener {
+            Toast.makeText(context, "Deleted ${ids.size} items", Toast.LENGTH_SHORT).show()
+        }.addOnFailureListener {
+            Toast.makeText(context, "Failed to delete items", Toast.LENGTH_SHORT).show()
+        }
+    }
 }
