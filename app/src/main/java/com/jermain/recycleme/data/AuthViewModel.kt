@@ -75,12 +75,13 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
                             
                             if (role == "ADMIN") {
                                 navController.navigate(ROUTE_ADMIN_DASHBOARD) {
-                                    popUpTo(ROUTE_LOGIN) { inclusive = true }
+                                    // Pop up to login but keep it in the stack so back takes us there
+                                    popUpTo(ROUTE_LOGIN) { inclusive = false }
                                 }
                             } else {
                                 isFirstTimeUser = userAddress.isBlank()
                                 navController.navigate(ROUTE_HOME) {
-                                    popUpTo(ROUTE_LOGIN) { inclusive = true }
+                                    popUpTo(ROUTE_LOGIN) { inclusive = false }
                                 }
                             }
                         }

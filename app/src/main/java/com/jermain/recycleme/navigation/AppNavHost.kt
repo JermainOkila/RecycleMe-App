@@ -65,10 +65,10 @@ fun AppNavHost(
                             selected = currentDestination?.hierarchy?.any { it.route == item.route } == true,
                             onClick = {
                                 navController.navigate(item.route) {
-                                    // Pop up to the start destination, clearing the backstack
-                                    popUpTo(navController.graph.findStartDestination().id) {
+                                    // Pop up to the very first screen after login (Home) and clear everything else
+                                    popUpTo(ROUTE_HOME) {
                                         saveState = false
-                                        inclusive = item.route == ROUTE_HOME
+                                        inclusive = false
                                     }
                                     launchSingleTop = true
                                     restoreState = false
