@@ -27,11 +27,14 @@ import androidx.navigation.compose.rememberNavController
 import com.jermain.recycleme.navigation.*
 import com.jermain.recycleme.ui.theme.RecycleMeTheme
 import com.jermain.recycleme.data.AuthViewModel
+import com.jermain.recycleme.data.CommunicationViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(navController: NavHostController) {
     val authViewModel = AuthViewModel(navController, LocalContext.current)
+    val commViewModel = CommunicationViewModel(navController, LocalContext.current)
+    val unreadCount = CommunicationViewModel.unreadCount
     val hasScheduledPickup = AuthViewModel.scheduledPickupDate != null
     val isDispatched = AuthViewModel.pickupStatus == "dispatched"
     val isCompleted = AuthViewModel.isPickupCompleted
@@ -40,6 +43,7 @@ fun HomeScreen(navController: NavHostController) {
     LaunchedEffect(Unit) {
         authViewModel.fetchUserProfile()
         authViewModel.fetchUserPickup()
+        commViewModel.fetchUserMessages()
     }
 
     Scaffold(
@@ -48,7 +52,24 @@ fun HomeScreen(navController: NavHostController) {
                 title = { Text("RecycleMe", fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp) },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
-                )
+                ),
+                actions = {
+                    IconButton(onClick = { navController.navigate(ROUTE_COMMUNICATION) }) {
+                        BadgedBox(
+                            badge = {
+                                if (unreadCount > 0) {
+                                    Badge { Text(unreadCount.toString()) }
+                                }
+                            }
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.NotificationsActive,
+                                contentDescription = "Notifications",
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    }
+                }
             )
         }
     ) { padding ->

@@ -18,6 +18,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.jermain.recycleme.ui.theme.screens.admindashboard.AdminDashboardScreen
+import com.jermain.recycleme.ui.theme.screens.admindashboard.AdminCommunicationsScreen
+import com.jermain.recycleme.ui.theme.screens.communication.CommunicationScreen
 import com.jermain.recycleme.ui.theme.screens.historyscreen.CollectionHistoryScreen
 import com.jermain.recycleme.ui.theme.screens.homescreen.HomeScreen
 import com.jermain.recycleme.ui.theme.screens.loginscreen.LoginScreen
@@ -114,6 +116,12 @@ fun AppNavHost(
             }
             composable(ROUTE_ADMIN_DASHBOARD) {
                 AdminDashboardScreen(navController)
+            }
+            composable(ROUTE_COMMUNICATION) {
+                CommunicationScreen(navController)
+            }
+            composable(ROUTE_ADMIN_COMMUNICATIONS) {
+                AdminCommunicationsScreen(navController)
             }
         }
     }

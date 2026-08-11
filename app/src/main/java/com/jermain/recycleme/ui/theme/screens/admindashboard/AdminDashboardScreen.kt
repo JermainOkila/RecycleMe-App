@@ -152,6 +152,34 @@ fun AdminDashboardScreen(navController: NavHostController) {
             FleetItem(truckId = "TRK-001", status = "In Transit", area = "Westlands")
             
             Spacer(modifier = Modifier.height(24.dp))
+
+            // Communication Section
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f)),
+                onClick = { navController.navigate(com.jermain.recycleme.navigation.ROUTE_ADMIN_COMMUNICATIONS) }
+            ) {
+                Row(
+                    modifier = Modifier.padding(20.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Default.QuestionAnswer, contentDescription = null, tint = Color.White)
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("User Communications", fontWeight = FontWeight.Bold, color = Color.White)
+                        Text("Manage complaints & feedback", fontSize = 12.sp, color = Color.Gray)
+                    }
+                    Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color.Gray)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(32.dp))
         }
     }
 }
