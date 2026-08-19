@@ -38,6 +38,7 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
         // User Profile Info
         var userName by mutableStateOf("")
         var userEmail by mutableStateOf("")
+        var userPhone by mutableStateOf("")
         var userAddress by mutableStateOf("")
         var userProfilePic by mutableStateOf("")
         
@@ -70,6 +71,7 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
                             val role = document.getString("role") ?: "RESIDENT"
                             userName = document.getString("fullName") ?: ""
                             userEmail = document.getString("email") ?: ""
+                            userPhone = document.getString("phoneNumber") ?: ""
                             userAddress = document.getString("homeAddress") ?: ""
                             userProfilePic = document.getString("profileImageUrl") ?: ""
                             
@@ -111,6 +113,7 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
                         "uid" to userId,
                         "fullName" to name,
                         "email" to email,
+                        "phoneNumber" to "",
                         "role" to "RESIDENT",
                         "homeAddress" to ""
                     )
@@ -127,7 +130,7 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
         }
     }
 
-    fun saveProfile(name: String, email: String, address: String, imageUri: Uri? = null) {
+    fun saveProfile(name: String, email: String, phone: String, address: String, imageUri: Uri? = null) {
         val userId = auth.currentUser?.uid
         if (userId != null) {
             CoroutineScope(Dispatchers.IO).launch {
@@ -140,6 +143,7 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
                     val updateMap = hashMapOf(
                         "fullName" to name,
                         "email" to email,
+                        "phoneNumber" to phone,
                         "homeAddress" to address,
                         "profileImageUrl" to uploadedImageUrl
                     )
@@ -149,6 +153,7 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
                     withContext(Dispatchers.Main) {
                         userName = name
                         userEmail = email
+                        userPhone = phone
                         userAddress = address
                         userProfilePic = uploadedImageUrl
                         isFirstTimeUser = false
@@ -342,6 +347,7 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
                 if (document.exists()) {
                     userName = document.getString("fullName") ?: ""
                     userEmail = document.getString("email") ?: ""
+                    userPhone = document.getString("phoneNumber") ?: ""
                     userAddress = document.getString("homeAddress") ?: ""
                     userProfilePic = document.getString("profileImageUrl") ?: ""
                 }

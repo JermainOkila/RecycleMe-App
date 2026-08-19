@@ -51,6 +51,12 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.coil.compose)
 
+    // Add these for M-Pesa
+    implementation("com.squareup.retrofit2:retrofit:2.9.0")
+    implementation("com.squareup.retrofit2:converter-gson:2.9.0")
+    implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
+
+
     // Firebase
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.auth)

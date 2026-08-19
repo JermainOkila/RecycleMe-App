@@ -21,11 +21,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.jermain.recycleme.navigation.ROUTE_HOME
 import com.jermain.recycleme.ui.theme.DarkBackground
 import com.jermain.recycleme.ui.theme.GreenPrimary
 import com.jermain.recycleme.ui.theme.RecycleMeTheme
 import com.jermain.recycleme.data.AuthViewModel
+import com.jermain.recycleme.data.MpesaViewModel
+import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -47,6 +50,10 @@ fun SchedulePickupScreen(navController: NavHostController) {
     // State for Time Picker
     var showTimePicker by remember { mutableStateOf(false) }
     val timePickerState = rememberTimePickerState()
+    
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val mpesaViewModel: MpesaViewModel = viewModel()
 
     val wasteTypes = listOf("General Waste", "Recyclable", "Organic")
 
@@ -237,8 +244,22 @@ fun SchedulePickupScreen(navController: NavHostController) {
 
             val authViewModel = AuthViewModel(navController, LocalContext.current)
             Button(
-                onClick = { 
-                    authViewModel.savePickup(pickupDate, pickupTime, selectedWasteType)
+                onClick = {
+                    val phone = AuthViewModel.userPhone
+                    if (phone.isBlank()) {
+                        android.widget.Toast.makeText(context, "Please add your phone number in Profile first!", android.widget.Toast.LENGTH_LONG).show()
+                        return@Button
+                    }
+                    
+                    scope.launch {
+                        android.widget.Toast.makeText(context, "Initiating M-Pesa Payment... 💳", android.widget.Toast.LENGTH_SHORT).show()
+                        val result = mpesaViewModel.initiateSTKPush(phone, "1")
+                        if (result != null) {
+                            authViewModel.savePickup(pickupDate, pickupTime, selectedWasteType)
+                        } else {
+                            android.widget.Toast.makeText(context, "Payment initiation failed. Try again.", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 },
                 modifier = Modifier.fillMaxWidth().height(58.dp),
                 enabled = selectedWasteType.isNotBlank() && pickupDate.length >= 8 && pickupTime.isNotBlank(),

@@ -36,6 +36,9 @@ import com.jermain.recycleme.ui.theme.RecycleMeTheme
 import com.jermain.recycleme.data.AuthViewModel
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileScreen(navController: NavHostController) {
@@ -44,9 +47,12 @@ fun ProfileScreen(navController: NavHostController) {
     
     var name by remember { mutableStateOf(AuthViewModel.userName) }
     var email by remember { mutableStateOf(AuthViewModel.userEmail) }
+    var phone by remember { mutableStateOf(AuthViewModel.userPhone) }
     var address by remember { mutableStateOf(AuthViewModel.userAddress) }
     var imageUri by remember { mutableStateOf<Uri?>(null) }
     
+    val scrollState = rememberScrollState()
+
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -92,7 +98,8 @@ fun ProfileScreen(navController: NavHostController) {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 24.dp)
+                .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(modifier = Modifier.height(20.dp))
@@ -158,21 +165,22 @@ fun ProfileScreen(navController: NavHostController) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     ProfileTextField(value = name, onValueChange = { name = it }, label = "Full Name", icon = Icons.Default.Badge)
                     ProfileTextField(value = email, onValueChange = { email = it }, label = "Email Address", icon = Icons.Default.Email)
+                    ProfileTextField(value = phone, onValueChange = { phone = it }, label = "Phone (e.g., 2547...)", icon = Icons.Default.Phone)
                     ProfileTextField(value = address, onValueChange = { address = it }, label = "Home Address", icon = Icons.Default.LocationOn)
                 }
 
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.height(32.dp))
 
                 val authViewModel = AuthViewModel(navController, LocalContext.current)
                 Button(
                     onClick = { 
-                        authViewModel.saveProfile(name, email, address, imageUri)
+                        authViewModel.saveProfile(name, email, phone, address, imageUri)
                         isEditing = false
                     },
                     modifier = Modifier.fillMaxWidth().height(56.dp).padding(bottom = 8.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = GreenPrimary),
                     shape = RoundedCornerShape(16.dp),
-                    enabled = name.isNotBlank() && email.isNotBlank() && address.isNotBlank()
+                    enabled = name.isNotBlank() && email.isNotBlank() && phone.isNotBlank() && address.isNotBlank()
                 ) {
                     Text(if(isFirstTime) "Save & Continue" else "Update Profile", fontWeight = FontWeight.Bold, fontSize = 16.sp)
                     if (isFirstTime) {
@@ -188,6 +196,7 @@ fun ProfileScreen(navController: NavHostController) {
                 ) {
                     DisplayInfoCard(label = "NAME", value = name, icon = Icons.Default.Person)
                     DisplayInfoCard(label = "EMAIL", value = email, icon = Icons.Default.Email)
+                    DisplayInfoCard(label = "PHONE", value = phone, icon = Icons.Default.Phone)
                     DisplayInfoCard(label = "LOCATION", value = address, icon = Icons.Default.LocationOn)
                     
                     Spacer(modifier = Modifier.height(24.dp))
@@ -202,7 +211,7 @@ fun ProfileScreen(navController: NavHostController) {
                     }
                 }
 
-                Spacer(modifier = Modifier.weight(1f))
+                Spacer(modifier = Modifier.height(32.dp))
 
                 OutlinedButton(
                     onClick = { navController.navigate(ROUTE_LOGIN) },
