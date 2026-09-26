@@ -144,8 +144,20 @@ fun HistoryCard(
 ) {
     val statusColor = when (item.status.lowercase()) {
         "pending" -> Color(0xFFFFA000) // Orange
+        "dispatched" -> Color(0xFF2196F3) // Blue
         "completed" -> GreenPrimary
+        "cancelled" -> Color(0xFFFF5252) // Red
         else -> Color.Gray
+    }
+
+    val badgeText = when (item.status.lowercase()) {
+        "cancelled" -> when (item.refundStatus.lowercase()) {
+            "eligible_for_credit" -> "Cancelled (Credit Pending)"
+            "credited" -> "Cancelled (Credited)"
+            "non_refundable" -> "Cancelled (Non-Refundable)"
+            else -> "Cancelled"
+        }
+        else -> item.status.replaceFirstChar { it.uppercase() }
     }
 
     Card(
@@ -195,7 +207,12 @@ fun HistoryCard(
                     )
                 } else {
                     Icon(
-                        if (item.status == "completed") Icons.Default.Check else Icons.Default.PendingActions, 
+                        when (item.status.lowercase()) {
+                            "completed" -> Icons.Default.Check
+                            "cancelled" -> Icons.Default.Cancel
+                            "dispatched" -> Icons.Default.LocalShipping
+                            else -> Icons.Default.PendingActions
+                        }, 
                         contentDescription = null, 
                         tint = statusColor
                     )
@@ -206,15 +223,20 @@ fun HistoryCard(
             
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = item.wasteType, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color.White)
-                Text(text = "${item.date} • ${item.time}", fontSize = 14.sp, color = Color.Gray)
+                Text(text = "${item.date} • ${item.time}", fontSize = 13.sp, color = Color.Gray)
+                if (item.cancellationReason.isNotBlank()) {
+                    Text(text = "Reason: ${item.cancellationReason}", fontSize = 11.sp, color = Color(0xFFFF8A80), maxLines = 1)
+                }
             }
             
+            Spacer(modifier = Modifier.width(8.dp))
+
             Surface(
                 shape = RoundedCornerShape(8.dp),
                 color = statusColor.copy(alpha = 0.2f)
             ) {
                 Text(
-                    text = item.status.replaceFirstChar { it.uppercase() },
+                    text = badgeText,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     style = MaterialTheme.typography.labelSmall,
                     color = statusColor,

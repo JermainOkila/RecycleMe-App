@@ -1,6 +1,7 @@
 package com.jermain.recycleme.ui.theme.screens.homescreen
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -9,8 +10,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -39,11 +39,28 @@ fun HomeScreen(navController: NavHostController) {
     val isDispatched = AuthViewModel.pickupStatus == "dispatched"
     val isCompleted = AuthViewModel.isPickupCompleted
     val userName = AuthViewModel.userName.ifBlank { "Resident" }
+    val walletBalance = AuthViewModel.userWalletBalance
+
+    var showCancelDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         authViewModel.fetchUserProfile()
         authViewModel.fetchUserPickup()
         commViewModel.fetchUserMessages()
+    }
+
+    if (showCancelDialog) {
+        CancelReasonDialog(
+            onDismiss = { showCancelDialog = false },
+            onConfirm = { reason ->
+                showCancelDialog = false
+                authViewModel.cancelPickup(
+                    pickupId = AuthViewModel.activePickupId,
+                    currentStatus = AuthViewModel.pickupStatus,
+                    reason = reason
+                )
+            }
+        )
     }
 
     Scaffold(
@@ -117,6 +134,56 @@ fun HomeScreen(navController: NavHostController) {
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
+                }
+            }
+
+            // Wallet Balance Section
+            if (walletBalance > 0) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.15f))
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .padding(16.dp)
+                            .fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, tint = Color.White)
+                        }
+                        Spacer(modifier = Modifier.width(16.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("In-App Wallet Credit", fontSize = 12.sp, color = Color.Gray)
+                            Text(
+                                text = "KES ${walletBalance.toInt()}",
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
+                        ) {
+                            Text(
+                                text = "Ready to Use",
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
             }
 
@@ -232,6 +299,17 @@ fun HomeScreen(navController: NavHostController) {
                                 color = MaterialTheme.colorScheme.primary,
                                 fontWeight = FontWeight.SemiBold
                             )
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                        OutlinedButton(
+                            onClick = { showCancelDialog = true },
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFFF5252)),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFFF5252)),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Default.Cancel, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Cancel Request", fontWeight = FontWeight.Bold)
                         }
                     } else {
                         Icon(
@@ -388,4 +466,67 @@ fun HomeScreenPreview() {
     RecycleMeTheme {
         HomeScreen(rememberNavController())
     }
+}
+
+@Composable
+fun CancelReasonDialog(
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit
+) {
+    val reasons = listOf(
+        "User Input Error (Wrong date, time, waste type, address)",
+        "Change of Schedule / Unavailability (Not home, disposed)",
+        "Driver / Service Delay (Collector delayed)",
+        "Accidental Duplicate Request",
+        "Other Reason"
+    )
+    var selectedReason by remember { mutableStateOf(reasons[0]) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text("Cancel Pickup Request", fontWeight = FontWeight.Bold, color = Color.White)
+        },
+        text = {
+            Column {
+                Text(
+                    "Please select a reason for cancelling your pickup request:",
+                    fontSize = 14.sp,
+                    color = Color.LightGray
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                reasons.forEach { reason ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { selectedReason = reason }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(
+                            selected = (reason == selectedReason),
+                            onClick = { selectedReason = reason },
+                            colors = RadioButtonDefaults.colors(selectedColor = MaterialTheme.colorScheme.primary)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(text = reason, fontSize = 13.sp, color = Color.White)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(selectedReason) },
+                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF5252))
+            ) {
+                Text("Confirm Cancellation", color = Color.White, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Keep Request", color = Color.Gray)
+            }
+        },
+        containerColor = Color(0xFF1E1E1E)
+    )
 }

@@ -43,6 +43,9 @@ fun SchedulePickupScreen(navController: NavHostController) {
     var pickupDate by remember { mutableStateOf("") }
     var pickupTime by remember { mutableStateOf("") }
     
+    val walletBalance = AuthViewModel.userWalletBalance
+    var payWithWalletChoice by remember { mutableStateOf(walletBalance >= 150.0) }
+
     // State for Date Picker
     var showDatePicker by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState()
@@ -239,25 +242,85 @@ fun SchedulePickupScreen(navController: NavHostController) {
                 )
             }
 
+            if (walletBalance >= 150.0) {
+                Spacer(modifier = Modifier.height(24.dp))
+                Text(
+                    text = "Payment Method",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+                ) {
+                    Column(modifier = Modifier.padding(12.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { payWithWalletChoice = true }
+                                .padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = payWithWalletChoice,
+                                onClick = { payWithWalletChoice = true },
+                                colors = RadioButtonDefaults.colors(selectedColor = GreenPrimary)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column {
+                                Text("Use In-App Wallet Credit", fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("Balance: KES ${walletBalance.toInt()} (No M-Pesa fees)", fontSize = 12.sp, color = GreenPrimary)
+                            }
+                        }
+                        HorizontalDivider(color = Color.Gray.copy(alpha = 0.2f), modifier = Modifier.padding(vertical = 4.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { payWithWalletChoice = false }
+                                .padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RadioButton(
+                                selected = !payWithWalletChoice,
+                                onClick = { payWithWalletChoice = false },
+                                colors = RadioButtonDefaults.colors(selectedColor = GreenPrimary)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column {
+                                Text("Pay with M-Pesa STK Push", fontWeight = FontWeight.Bold, color = Color.White)
+                                Text("Trigger phone payment prompt", fontSize = 12.sp, color = Color.Gray)
+                            }
+                        }
+                    }
+                }
+            }
+
             Spacer(modifier = Modifier.weight(1f))
-            Spacer(modifier = Modifier.height(40.dp))
+            Spacer(modifier = Modifier.height(24.dp))
 
             val authViewModel = AuthViewModel(navController, LocalContext.current)
             Button(
                 onClick = {
-                    val phone = AuthViewModel.userPhone
-                    if (phone.isBlank()) {
-                        android.widget.Toast.makeText(context, "Please add your phone number in Profile first!", android.widget.Toast.LENGTH_LONG).show()
-                        return@Button
-                    }
-                    
-                    scope.launch {
-                        android.widget.Toast.makeText(context, "Initiating M-Pesa Payment... 💳", android.widget.Toast.LENGTH_SHORT).show()
-                        val result = mpesaViewModel.initiateSTKPush(phone, "1")
-                        if (result != null) {
-                            authViewModel.savePickup(pickupDate, pickupTime, selectedWasteType)
-                        } else {
-                            android.widget.Toast.makeText(context, "Payment initiation failed. Try again.", android.widget.Toast.LENGTH_SHORT).show()
+                    if (payWithWalletChoice && walletBalance >= 150.0) {
+                        authViewModel.savePickupWithWallet(pickupDate, pickupTime, selectedWasteType, 150.0)
+                    } else {
+                        val phone = AuthViewModel.userPhone
+                        if (phone.isBlank()) {
+                            android.widget.Toast.makeText(context, "Please add your phone number in Profile first!", android.widget.Toast.LENGTH_LONG).show()
+                            return@Button
+                        }
+                        
+                        scope.launch {
+                            android.widget.Toast.makeText(context, "Initiating M-Pesa Payment... 💳", android.widget.Toast.LENGTH_SHORT).show()
+                            val result = mpesaViewModel.initiateSTKPush(phone, "1")
+                            if (result != null) {
+                                authViewModel.savePickup(pickupDate, pickupTime, selectedWasteType)
+                            } else {
+                                android.widget.Toast.makeText(context, "Payment initiation failed. Try again.", android.widget.Toast.LENGTH_SHORT).show()
+                            }
                         }
                     }
                 },
@@ -270,7 +333,11 @@ fun SchedulePickupScreen(navController: NavHostController) {
                 shape = RoundedCornerShape(18.dp),
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
             ) {
-                Text("Confirm Booking", fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+                Text(
+                    text = if (payWithWalletChoice && walletBalance >= 150.0) "Confirm Booking (Wallet)" else "Confirm Booking (M-Pesa)",
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 17.sp
+                )
             }
         }
     }

@@ -39,11 +39,13 @@ fun AdminDashboardScreen(navController: NavHostController) {
     val isPreview = LocalInspectionMode.current
     val authViewModel = AuthViewModel(navController, context)
     val requests = AuthViewModel.allRequests
+    val cancelledRequests = AuthViewModel.cancelledRequests
 
     LaunchedEffect(Unit) {
         if (!isPreview) {
             authViewModel.fetchUserProfile()
             authViewModel.fetchAllPickupsForAdmin()
+            authViewModel.fetchCancelledPickupsForAdmin()
         }
     }
 
@@ -135,6 +137,45 @@ fun AdminDashboardScreen(navController: NavHostController) {
                         time = req["time"] as? String ?: "",
                         status = req["status"] as? String ?: "pending",
                         onDispatch = { authViewModel.dispatchPickup(req["id"] as String) }
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            // Cancelled Requests & Refunds Section
+            Text(
+                text = "Cancelled Requests & Refunds",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+
+            if (cancelledRequests.isEmpty()) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().height(60.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("No cancelled requests", color = Color.Gray, fontSize = 13.sp)
+                }
+            } else {
+                cancelledRequests.forEach { req ->
+                    val reqId = req["id"] as? String ?: ""
+                    val residentId = req["residentId"] as? String ?: ""
+                    val residentName = req["residentName"] as? String ?: "Resident"
+                    val reason = req["cancellationReason"] as? String ?: "No reason"
+                    val refundStat = req["refundStatus"] as? String ?: "none"
+                    val amount = (req["amountPaid"] as? Number)?.toDouble() ?: 150.0
+
+                    AdminCancelledCard(
+                        resident = residentName,
+                        reason = reason,
+                        refundStatus = refundStat,
+                        amount = amount,
+                        onGrantCredit = {
+                            authViewModel.grantWalletCredit(reqId, residentId, amount)
+                        }
                     )
                 }
             }
@@ -326,6 +367,89 @@ fun FleetItem(truckId: String, status: String, area: String) {
             fontWeight = FontWeight.Bold,
             fontSize = 12.sp
         )
+    }
+}
+
+@Composable
+fun AdminCancelledCard(
+    resident: String,
+    reason: String,
+    refundStatus: String,
+    amount: Double,
+    onGrantCredit: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f))
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier.size(36.dp).clip(CircleShape).background(Color(0xFFFF5252).copy(alpha = 0.15f)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Default.Cancel, contentDescription = null, tint = Color(0xFFFF5252), modifier = Modifier.size(20.dp))
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = resident, fontWeight = FontWeight.Bold, color = Color.White, fontSize = 14.sp)
+                    Text(text = "Reason: $reason", fontSize = 12.sp, color = Color.Gray)
+                }
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            when (refundStatus) {
+                "eligible_for_credit" -> {
+                    Button(
+                        onClick = onGrantCredit,
+                        modifier = Modifier.fillMaxWidth().height(38.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = GreenPrimary),
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(0.dp)
+                    ) {
+                        Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Grant KES ${amount.toInt()} Wallet Credit", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                "credited" -> {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        color = GreenPrimary.copy(alpha = 0.15f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = GreenPrimary, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Credited (KES ${amount.toInt()})", color = GreenPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                    }
+                }
+                "non_refundable" -> {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(10.dp),
+                        color = Color.Gray.copy(alpha = 0.15f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            Icon(Icons.Default.Block, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Non-Refundable (En Route)", color = Color.Gray, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

@@ -6,5 +6,6 @@ data class User(
     val email: String = "",
     val phoneNumber: String = "",
     val profileImageUrl: String = "",
-    val role: String = "RESIDENT" // RESIDENT or ADMIN
+    val role: String = "RESIDENT", // RESIDENT or ADMIN
+    val walletBalance: Double = 0.0
 )

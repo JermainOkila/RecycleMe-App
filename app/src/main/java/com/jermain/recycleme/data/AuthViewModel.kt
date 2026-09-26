@@ -41,18 +41,21 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
         var userPhone by mutableStateOf("")
         var userAddress by mutableStateOf("")
         var userProfilePic by mutableStateOf("")
+        var userWalletBalance by mutableStateOf(0.0)
         
         // Observable storage for the scheduled pickup
+        var activePickupId by mutableStateOf<String?>(null)
         var scheduledPickupDate by mutableStateOf<String?>(null)
         var scheduledPickupTime by mutableStateOf<String?>(null)
         var scheduledWasteType by mutableStateOf<String?>(null)
-        var pickupStatus by mutableStateOf("") // "pending", "dispatched", "completed"
+        var pickupStatus by mutableStateOf("") // "pending", "dispatched", "completed", "cancelled"
         var isPickupCompleted by mutableStateOf(false)
         var lastCompletedPickupId by mutableStateOf<String?>(null)
         var dismissedPickupId by mutableStateOf<String?>(null)
 
         // Admin and History lists
         val allRequests = mutableStateListOf<Map<String, Any>>()
+        val cancelledRequests = mutableStateListOf<Map<String, Any>>()
         val userHistory = mutableStateListOf<Pickup>()
     }
     
@@ -211,6 +214,9 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
                 "wasteType" to type,
                 "status" to "pending",
                 "profileImageUrl" to userProfilePic,
+                "cancellationReason" to "",
+                "refundStatus" to "none",
+                "amountPaid" to 150.0,
                 "timestamp" to com.google.firebase.Timestamp.now()
             )
             db.collection("pickups").add(pickupMap).addOnSuccessListener {
@@ -222,6 +228,97 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
             }.addOnFailureListener {
                 Toast.makeText(context, "Failed to book pickup", Toast.LENGTH_SHORT).show()
             }
+        }
+    }
+
+    fun savePickupWithWallet(date: String, time: String, type: String, amount: Double = 150.0) {
+        val userId = auth.currentUser?.uid
+        if (userId == null) return
+        if (userWalletBalance < amount) {
+            Toast.makeText(context, "Insufficient wallet balance", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val newBalance = userWalletBalance - amount
+        val userRef = db.collection("users").document(userId)
+        
+        userRef.update("walletBalance", newBalance).addOnSuccessListener {
+            userWalletBalance = newBalance
+            val pickupMap = hashMapOf(
+                "residentId" to userId,
+                "residentName" to userName,
+                "address" to userAddress,
+                "date" to date,
+                "time" to time,
+                "wasteType" to type,
+                "status" to "pending",
+                "profileImageUrl" to userProfilePic,
+                "cancellationReason" to "",
+                "refundStatus" to "none",
+                "amountPaid" to amount,
+                "timestamp" to com.google.firebase.Timestamp.now()
+            )
+            db.collection("pickups").add(pickupMap).addOnSuccessListener {
+                scheduledPickupDate = date
+                scheduledPickupTime = time
+                scheduledWasteType = type
+                isPickupCompleted = false
+                Toast.makeText(context, "Paid KES ${amount.toInt()} using Wallet Credit!", Toast.LENGTH_SHORT).show()
+                navController.navigate(com.jermain.recycleme.navigation.ROUTE_SUCCESS)
+            }.addOnFailureListener {
+                Toast.makeText(context, "Failed to book pickup", Toast.LENGTH_SHORT).show()
+            }
+        }.addOnFailureListener {
+            Toast.makeText(context, "Wallet payment failed", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun cancelPickup(pickupId: String? = null, currentStatus: String = "", reason: String) {
+        val idToCancel = pickupId ?: activePickupId
+        if (idToCancel.isNullOrBlank()) {
+            Toast.makeText(context, "No active pickup found to cancel", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val statusToEvaluate = if (currentStatus.isNotBlank()) currentStatus else pickupStatus
+        if (statusToEvaluate.lowercase() == "completed") {
+            Toast.makeText(context, "Completed pickups cannot be cancelled", Toast.LENGTH_LONG).show()
+            return
+        }
+
+        val isPending = statusToEvaluate.lowercase() == "pending" || statusToEvaluate.isBlank()
+        val refundStat = if (isPending) "eligible_for_credit" else "non_refundable"
+
+        val updateMap = hashMapOf<String, Any>(
+            "status" to "cancelled",
+            "cancellationReason" to reason,
+            "refundStatus" to refundStat
+        )
+
+        db.collection("pickups").document(idToCancel).update(updateMap).addOnSuccessListener {
+            if (idToCancel == activePickupId) {
+                activePickupId = null
+                scheduledPickupDate = null
+                scheduledPickupTime = null
+                scheduledWasteType = null
+                pickupStatus = ""
+            }
+
+            if (isPending) {
+                Toast.makeText(
+                    context,
+                    "Request Cancelled. You are eligible for an in-app wallet credit. Admin will process your credit.",
+                    Toast.LENGTH_LONG
+                ).show()
+            } else {
+                Toast.makeText(
+                    context,
+                    "Request Cancelled. Since the driver was already dispatched/en route, this request is non-refundable.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }.addOnFailureListener {
+            Toast.makeText(context, "Failed to cancel request", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -238,6 +335,7 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
                     }
                     if (snapshot != null && !snapshot.isEmpty) {
                         val doc = snapshot.documents[0]
+                        activePickupId = doc.id
                         scheduledPickupDate = doc.getString("date")
                         scheduledPickupTime = doc.getString("time")
                         scheduledWasteType = doc.getString("wasteType")
@@ -245,6 +343,7 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
                         isPickupCompleted = false
                     } else {
                         // No active pickups, clear the scheduled data
+                        activePickupId = null
                         scheduledPickupDate = null
                         scheduledPickupTime = null
                         scheduledWasteType = null
@@ -350,8 +449,52 @@ class AuthViewModel(val navController: NavHostController, val context: Context) 
                     userPhone = document.getString("phoneNumber") ?: ""
                     userAddress = document.getString("homeAddress") ?: ""
                     userProfilePic = document.getString("profileImageUrl") ?: ""
+                    userWalletBalance = document.getDouble("walletBalance") ?: 0.0
                 }
             }
+        }
+    }
+
+    fun fetchCancelledPickupsForAdmin() {
+        db.collection("pickups")
+            .whereEqualTo("status", "cancelled")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    cancelledRequests.clear()
+                    snapshot.documents.forEach { doc ->
+                        val map = doc.data?.toMutableMap() ?: mutableMapOf()
+                        map["id"] = doc.id
+                        cancelledRequests.add(map)
+                    }
+                }
+            }
+    }
+
+    fun grantWalletCredit(pickupId: String, residentId: String, amount: Double = 150.0) {
+        if (residentId.isBlank()) {
+            Toast.makeText(context, "Resident ID not found", Toast.LENGTH_SHORT).show()
+            return
+        }
+
+        val userRef = db.collection("users").document(residentId)
+        userRef.get().addOnSuccessListener { doc ->
+            val currentBal = doc.getDouble("walletBalance") ?: 0.0
+            val newBal = currentBal + amount
+
+            val batch = db.batch()
+            batch.update(userRef, "walletBalance", newBal)
+            batch.update(db.collection("pickups").document(pickupId), "refundStatus", "credited")
+
+            batch.commit().addOnSuccessListener {
+                Toast.makeText(context, "Granted KES ${amount.toInt()} wallet credit!", Toast.LENGTH_SHORT).show()
+            }.addOnFailureListener {
+                Toast.makeText(context, "Failed to grant credit", Toast.LENGTH_SHORT).show()
+            }
+        }.addOnFailureListener {
+            Toast.makeText(context, "Failed to fetch resident profile", Toast.LENGTH_SHORT).show()
         }
     }
 

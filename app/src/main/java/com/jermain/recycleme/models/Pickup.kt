@@ -9,5 +9,8 @@ data class Pickup(
     val time: String = "",
     val wasteType: String = "",
     val status: String = "pending",
-    val profileImageUrl: String = ""
+    val profileImageUrl: String = "",
+    val cancellationReason: String = "",
+    val refundStatus: String = "none",
+    val amountPaid: Double = 150.0
 )
